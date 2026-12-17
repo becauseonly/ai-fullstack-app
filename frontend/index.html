@@ -1,0 +1,2150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>企业级 AI 知识库系统</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+            background: #f0f2f5;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* ============ 登录页 ============ */
+        .auth-view {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(135deg, #1e1e20 0%, #2b2b30 100%);
+            z-index: 1000;
+            display: grid;
+            place-items: center;
+            padding: 20px;
+        }
+        .auth-view.hidden { display: none; }
+
+        .auth-card {
+            width: 100%;
+            max-width: 380px;
+            background: #2a2a2e;
+            border: 1px solid #3d3d42;
+            border-radius: 16px;
+            padding: 28px;
+            color: #eee;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+        }
+        .auth-card h2 { font-size: 20px; margin-bottom: 6px; }
+        .auth-sub { font-size: 12.5px; color: #9a9aa2; margin-bottom: 20px; line-height: 1.5; }
+
+        .auth-tabs {
+            display: flex;
+            background: #1e1e20;
+            border-radius: 9px;
+            padding: 4px;
+            margin-bottom: 18px;
+        }
+        .auth-tab {
+            flex: 1;
+            border: none;
+            background: transparent;
+            color: #aaa;
+            padding: 8px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 13.5px;
+        }
+        .auth-tab.active {
+            background: #ff6700;
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .auth-field {
+            display: grid;
+            gap: 6px;
+            margin-bottom: 14px;
+            font-size: 13px;
+            color: #aaa;
+        }
+        .auth-field input {
+            background: #1e1e20;
+            border: 1px solid #3d3d42;
+            border-radius: 8px;
+            padding: 10px 12px;
+            color: #fff;
+            outline: none;
+        }
+        .auth-field input:focus { border-color: #ff6700; }
+
+        .auth-submit {
+            width: 100%;
+            height: 40px;
+            border: none;
+            border-radius: 8px;
+            background: #ff6700;
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 4px;
+        }
+        .auth-submit:hover { background: #e65c00; }
+        .auth-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .auth-hint {
+            margin-top: 14px;
+            font-size: 12px;
+            color: #888;
+            text-align: center;
+        }
+
+        /* ============ 左侧边栏 ============ */
+        .sidebar {
+            width: 290px;
+            background: #1e1e20;
+            color: #e6e6e6;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            user-select: none;
+        }
+
+        .sidebar-top {
+            padding: 14px 12px 8px;
+            border-bottom: 1px solid #2c2c2e;
+        }
+
+        .new-chat-btn {
+            width: 100%;
+            height: 42px;
+            border-radius: 24px;
+            background: #2c2c2e;
+            color: #fff;
+            border: 1px solid #3a3a3c;
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+        .new-chat-btn:hover { background: #3a3a3c; }
+
+        .upload-btn-wrap { padding: 10px 12px 4px; }
+
+        .upload-btn {
+            width: 100%;
+            height: 38px;
+            border-radius: 10px;
+            background: transparent;
+            border: 1px solid #ff6700;
+            color: #ff6700;
+            font-size: 13.5px;
+            cursor: pointer;
+        }
+        .upload-btn:hover { background: rgba(255, 103, 0, 0.12); }
+        .upload-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+        .docs-section {
+            padding: 8px 12px 10px;
+            border-bottom: 1px solid #2c2c2e;
+            max-height: 170px;
+            overflow-y: auto;
+        }
+
+        .docs-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #8e8e93;
+            margin-bottom: 6px;
+        }
+
+        .doc-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 8px;
+            border-radius: 7px;
+            font-size: 12.5px;
+            color: #cfcfd4;
+            cursor: pointer;
+        }
+        .doc-item:hover { background: #2a2a2d; }
+
+        .doc-name {
+            flex: 1;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .doc-meta {
+            font-size: 11px;
+            color: #7b7b82;
+            flex-shrink: 0;
+        }
+
+        .doc-del {
+            border: none;
+            background: transparent;
+            color: #999;
+            cursor: pointer;
+            border-radius: 4px;
+            padding: 2px 5px;
+        }
+        .doc-del:hover { color: #ff5c5c; background: rgba(255,69,58,0.15); }
+
+        .multi-bar {
+            display: none;
+            padding: 8px 12px;
+            background: #2c2c2e;
+            border-bottom: 1px solid #3a3a3c;
+            font-size: 13px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .multi-bar.show { display: flex; }
+
+        .multi-bar button {
+            border: none;
+            border-radius: 6px;
+            padding: 5px 10px;
+            font-size: 12.5px;
+            cursor: pointer;
+        }
+
+        .multi-del-btn { background: #ff453a; color: #fff; }
+        .multi-cancel-btn { background: #3a3a3c; color: #ddd; }
+
+        .sidebar-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 8px 16px;
+        }
+
+        .sidebar-content::-webkit-scrollbar { width: 6px; }
+        .sidebar-content::-webkit-scrollbar-thumb {
+            background: #3a3a3c;
+            border-radius: 3px;
+        }
+
+        .group-title {
+            font-size: 12px;
+            color: #8e8e93;
+            padding: 10px 10px 6px;
+        }
+
+        .chat-history-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            color: #d6d6d6;
+            margin-bottom: 3px;
+        }
+        .chat-history-item:hover { background: #2a2a2d; }
+        .chat-history-item.active { background: #303034; color: #fff; }
+
+        .chat-checkbox {
+            width: 16px;
+            height: 16px;
+            accent-color: #ff6700;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .chat-history-title {
+            flex: 1;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .rename-input {
+            flex: 1;
+            background: #1e1e20;
+            border: 1px solid #ff6700;
+            border-radius: 5px;
+            color: #fff;
+            font-size: 13.5px;
+            padding: 3px 6px;
+            outline: none;
+            min-width: 0;
+        }
+
+        .more-btn {
+            width: 26px;
+            height: 26px;
+            border: none;
+            background: transparent;
+            color: #aaa;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 18px;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+        .more-btn:hover { background: #3c3c40; color: #fff; }
+
+        /* ============ 弹出菜单 ============ */
+        .context-menu {
+            position: fixed;
+            z-index: 9999;
+            width: 168px;
+            background: #2b2b2f;
+            border: 1px solid #3d3d42;
+            border-radius: 14px;
+            padding: 6px;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+            display: none;
+        }
+        .context-menu.show { display: block; }
+
+        .menu-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 9px;
+            font-size: 13.5px;
+            color: #ececec;
+            cursor: pointer;
+        }
+        .menu-item:hover { background: #3b3b40; }
+        .menu-item.danger { color: #ff5c5c; }
+        .menu-item.danger:hover { background: rgba(255,69,58,0.16); }
+
+        /* ============ 主区域 ============ */
+        .main-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #fff;
+            min-width: 0;
+        }
+
+        .header {
+            padding: 15px 20px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+            gap: 12px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .header h3 {
+            font-size: 16px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        #php-status { font-size: 12px; color: #999; }
+        .user-chip { font-size: 12.5px; color: #666; }
+
+        .logout-btn {
+            border: 1px solid #ddd;
+            background: #fff;
+            border-radius: 6px;
+            padding: 4px 10px;
+            font-size: 12px;
+            cursor: pointer;
+            color: #666;
+        }
+        .logout-btn:hover { border-color: #ff6700; color: #ff6700; }
+
+        .chat-box {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #fafafa;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .message { display: flex; gap: 12px; max-width: 85%; }
+        .message.user { align-self: flex-end; flex-direction: row-reverse; }
+        .message.ai { align-self: flex-start; }
+
+        .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            font-weight: bold;
+            color: #fff;
+            flex-shrink: 0;
+            font-size: 13px;
+        }
+
+        .message.user .avatar { background: #10a37f; }
+        .message.ai .avatar { background: #ff6700; }
+
+        .bubble {
+            padding: 12px 16px;
+            border-radius: 12px;
+            line-height: 1.6;
+            font-size: 14px;
+            word-wrap: break-word;
+            overflow-wrap: anywhere;
+        }
+
+        .message.user .bubble {
+            background: #10a37f;
+            color: #fff;
+            border-bottom-right-radius: 4px;
+            white-space: pre-wrap;
+        }
+
+        .message.ai .bubble {
+            background: #fff;
+            border: 1px solid #eee;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+        }
+
+        /* 空 AI 气泡占位，避免等待期间看起来“没有气泡” */
+        .message.ai .bubble:empty {
+            min-height: 44px;
+        }
+        .message.ai .bubble:empty::before {
+            content: "正在思考…";
+            color: #999;
+            font-size: 13px;
+        }
+
+        .message-body {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            max-width: 100%;
+        }
+        .message.user .message-body { align-items: flex-end; }
+        .message.ai .message-body { align-items: flex-start; }
+        .message-body > .bubble { max-width: 100%; }
+
+        .message-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 5px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.15s ease, visibility 0.15s ease;
+        }
+        .message:hover .message-actions,
+        .message:focus-within .message-actions {
+            opacity: 1;
+            visibility: visible;
+        }
+        .message.editing .message-actions { display: none; }
+
+        .msg-action-btn {
+            border: 1px solid #e5e7eb;
+            background: #f5f6f8;
+            color: #8a8f98;
+            border-radius: 6px;
+            padding: 3px 8px;
+            font-size: 12px;
+            line-height: 1.4;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+            user-select: none;
+        }
+        .msg-action-btn:hover:not(:disabled) {
+            background: #e9edf2;
+            color: #333;
+            border-color: #d8dde4;
+        }
+        .msg-action-btn:active:not(:disabled) { background: #dfe4ea; }
+        .msg-action-btn:disabled { opacity: 0.55; cursor: default; }
+        .msg-action-btn.primary {
+            color: #0f8c6c;
+            border-color: #cfe9e1;
+            background: #f0faf7;
+            font-weight: 600;
+        }
+        .msg-action-btn.primary:hover:not(:disabled) {
+            color: #0a7256;
+            background: #e3f6f0;
+            border-color: #b6e0d4;
+        }
+
+        .message.user.editing {
+            width: min(680px, 85%);
+            max-width: 85%;
+        }
+        .message.user.editing .message-body { width: 100%; }
+        .message.user .bubble.edit-bubble {
+            width: 100%;
+            background: #fff;
+            color: #333;
+            border: 1px solid #10a37f;
+            white-space: normal;
+            box-sizing: border-box;
+        }
+        .edit-textarea {
+            display: block;
+            width: 100%;
+            min-height: 90px;
+            max-height: 320px;
+            resize: vertical;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 8px 10px;
+            font: inherit;
+            line-height: 1.55;
+            color: #222;
+            background: #fafafa;
+            outline: none;
+            box-sizing: border-box;
+        }
+        .edit-textarea:focus {
+            border-color: #10a37f;
+            background: #fff;
+        }
+        .edit-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .bubble .error-note {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed #f0b8b8;
+            color: #c0392b;
+            font-size: 12.5px;
+            white-space: pre-wrap;
+        }
+
+        .input-area {
+            padding: 18px 20px;
+            border-top: 1px solid #eee;
+            background: #fff;
+            flex-shrink: 0;
+        }
+
+        .input-box {
+            display: flex;
+            gap: 10px;
+            max-width: 800px;
+            margin: 0 auto;
+            background: #f0f2f5;
+            border-radius: 8px;
+            padding: 8px;
+            border: 1px solid #ddd;
+        }
+
+        .input-box input {
+            flex: 1;
+            border: none;
+            background: transparent;
+            outline: none;
+            padding: 8px;
+            font-size: 14px;
+            min-width: 0;
+        }
+
+        .send-btn {
+            background: #10a37f;
+            color: #fff;
+            border: none;
+            padding: 0 20px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .send-btn:hover { background: #0e8f6f; }
+        .send-btn:disabled { background: #ccc; cursor: not-allowed; }
+
+        .stop-btn {
+            background: #e74c3c;
+            color: #fff;
+            border: none;
+            padding: 0 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            display: none;
+        }
+        .stop-btn.show { display: block; }
+        .stop-btn:hover { background: #c0392b; }
+
+        /* Markdown */
+        .bubble p { margin-bottom: 8px; }
+        .bubble p:last-child { margin-bottom: 0; }
+        .bubble ul, .bubble ol { padding-left: 20px; margin-bottom: 8px; }
+        .bubble pre {
+            background: #1e1e1e;
+            padding: 12px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 10px 0;
+        }
+        .bubble code {
+            font-family: Consolas, Monaco, monospace;
+            font-size: 13px;
+        }
+        .bubble :not(pre) > code {
+            background: #f0f0f0;
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: #d63384;
+        }
+    html.has-token .auth-view {
+    display: none !important;
+}
+    </style>
+<script>
+  if (localStorage.getItem('ai_kb_token_v5')) {
+    document.documentElement.classList.add('has-token');
+  }
+</script>
+</head>
+<body>
+
+    <!-- ============ 登录 / 注册 ============ -->
+    <div class="auth-view" id="auth-view">
+        <div class="auth-card">
+            <h2>企业级 AI 知识库</h2>
+            <p class="auth-sub">登录后，你的会话记录、知识库文档将按账号隔离并持久化到 PHP 后端。</p>
+
+            <div class="auth-tabs">
+                <button class="auth-tab active" data-auth-mode="login">登录</button>
+                <button class="auth-tab" data-auth-mode="register">注册</button>
+            </div>
+
+            <form id="auth-form">
+                <label class="auth-field">
+                    用户名
+                    <input id="auth-username" autocomplete="username" minlength="3" maxlength="24" required>
+                </label>
+                <label class="auth-field">
+                    密码
+                    <input id="auth-password" type="password" autocomplete="current-password" minlength="6" required>
+                </label>
+                <button class="auth-submit" type="submit" id="auth-submit-btn">登录</button>
+            </form>
+
+            <p class="auth-hint">演示账号：demo / 123456</p>
+        </div>
+    </div>
+
+    <!-- ============ 主界面 ============ -->
+    <aside class="sidebar">
+        <div class="sidebar-top">
+            <button class="new-chat-btn" id="new-chat-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 5v14M5 12h14"/>
+                </svg>
+                新建会话
+            </button>
+        </div>
+
+        <div class="upload-btn-wrap">
+            <button class="upload-btn" id="upload-btn">📄 上传知识文档</button>
+            <input type="file" id="file-input" accept=".txt,.pdf" style="display: none;">
+        </div>
+
+        <div class="docs-section">
+            <div class="docs-header">
+                <span>我的知识库</span>
+                <span id="docs-count">0</span>
+            </div>
+            <div id="docs-list"></div>
+        </div>
+
+        <div class="multi-bar" id="multi-bar">
+            <span id="multi-count">已选 0 项</span>
+            <div style="display:flex;gap:6px;">
+                <button class="multi-del-btn" id="multi-del-btn">删除</button>
+                <button class="multi-cancel-btn" id="multi-cancel-btn">取消</button>
+            </div>
+        </div>
+
+        <div class="sidebar-content" id="history-list"></div>
+    </aside>
+
+    <main class="main-area">
+        <header class="header">
+            <div class="header-left">
+                <h3 id="session-title">AI 知识库助手</h3>
+            </div>
+            <div class="header-right">
+                <span id="php-status">PHP 状态: 连接中...</span>
+                <span class="user-chip" id="user-chip"></span>
+                <button class="logout-btn" id="logout-btn">退出</button>
+            </div>
+        </header>
+
+        <div class="chat-box" id="chat-box"></div>
+
+        <div class="input-area">
+            <div class="input-box">
+                <input type="text" id="user-input" placeholder="输入你想问的问题，或者基于上传的文档提问..." autocomplete="off">
+                <button class="stop-btn" id="stop-btn">停止</button>
+                <button class="send-btn" id="send-btn">发送</button>
+            </div>
+        </div>
+    </main>
+
+    <div class="context-menu" id="context-menu">
+        <div class="menu-item" data-action="rename">✎ 重命名</div>
+        <div class="menu-item" data-action="pin"><span id="pin-menu-text">📌 置顶</span></div>
+        <div class="menu-item" data-action="share">↗ 分享</div>
+        <div class="menu-item" data-action="multi">☷ 多选</div>
+        <div class="menu-item danger" data-action="delete">🗑 删除</div>
+    </div>
+
+    <script>
+        const PHP_BASE = 'http://127.0.0.1:8000';
+        const PY_BASE = 'http://127.0.0.1:5000';
+
+        const TOKEN_KEY = 'ai_kb_token_v5';
+        const USER_KEY = 'ai_kb_user_v5';
+
+        const authView = document.getElementById('auth-view');
+        const authForm = document.getElementById('auth-form');
+        const authUsername = document.getElementById('auth-username');
+        const authPassword = document.getElementById('auth-password');
+        const authSubmitBtn = document.getElementById('auth-submit-btn');
+        const authTabs = document.querySelectorAll('.auth-tab');
+
+        const chatBox = document.getElementById('chat-box');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+        const stopBtn = document.getElementById('stop-btn');
+        const uploadBtn = document.getElementById('upload-btn');
+        const fileInput = document.getElementById('file-input');
+        const newChatBtn = document.getElementById('new-chat-btn');
+        const historyList = document.getElementById('history-list');
+        const sessionTitleEl = document.getElementById('session-title');
+        const contextMenu = document.getElementById('context-menu');
+        const pinMenuText = document.getElementById('pin-menu-text');
+        const multiBar = document.getElementById('multi-bar');
+        const multiCount = document.getElementById('multi-count');
+        const multiDelBtn = document.getElementById('multi-del-btn');
+        const multiCancelBtn = document.getElementById('multi-cancel-btn');
+        const docsListEl = document.getElementById('docs-list');
+        const docsCountEl = document.getElementById('docs-count');
+        const userChip = document.getElementById('user-chip');
+        const logoutBtn = document.getElementById('logout-btn');
+
+        let authMode = 'login';
+        let token = localStorage.getItem(TOKEN_KEY) || '';
+        let currentUser = JSON.parse(localStorage.getItem(USER_KEY) || 'null');
+
+        let sessions = [];
+        let currentSessionId = null;
+        let docs = [];
+
+        let currentAbortController = null;
+        let isSending = false;
+
+        let menuTargetId = null;
+        let renamingId = null;
+        let isMultiMode = false;
+        let selectedIds = new Set();
+        let editingState = null;
+
+        /* ============ 工具 ============ */
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/[&<>"']/g, c => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[c]));
+        }
+
+        function formatSize(bytes) {
+            if (bytes < 1024) return bytes + 'B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + 'KB';
+            return (bytes / 1024 / 1024).toFixed(1) + 'MB';
+        }
+
+        function scrollToBottom() {
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function renderMarkdown(content) {
+            const text = String(content || '');
+            if (typeof marked !== 'undefined') {
+                try {
+                    return marked.parse(text);
+                } catch (e) {
+                    console.warn('marked parse error', e);
+                }
+            }
+            return escapeHtml(text).replace(/\n/g, '<br>');
+        }
+
+        function highlightCode(container) {
+            if (typeof hljs === 'undefined') return;
+            container.querySelectorAll('pre code').forEach(block => {
+                try {
+                    hljs.highlightElement(block);
+                } catch (e) {}
+            });
+        }
+
+        function buildHistory(messages) {
+            return messages
+                .filter(m => (m.role === 'user' || m.role === 'ai') && (m.content || '').trim())
+                .slice(-10)
+                .map(m => ({
+                    role: m.role === 'ai' ? 'assistant' : 'user',
+                    content: m.content
+                }));
+        }
+
+        async function copyTextToClipboard(text) {
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    return true;
+                } catch (e) {}
+            }
+
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.setAttribute('readonly', '');
+            textarea.style.position = 'fixed';
+            textarea.style.top = '-1000px';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.focus();
+            textarea.select();
+
+            let ok = false;
+            try {
+                ok = document.execCommand('copy');
+            } catch (e) {}
+
+            document.body.removeChild(textarea);
+            return ok;
+        }
+
+        /* ============ PHP API ============ */
+        async function phpApi(action, options = {}) {
+            const headers = { ...(options.headers || {}) };
+
+            if (!(options.body instanceof FormData)) {
+                headers['Content-Type'] = 'application/json';
+            }
+
+            if (token) {
+                headers['Authorization'] = `Bearer ${token}`;
+            }
+
+            const res = await fetch(`${PHP_BASE}/api.php?action=${action}`, {
+                ...options,
+                headers
+            });
+
+            if (res.status === 401) {
+                logoutLocal();
+                throw new Error('登录已过期，请重新登录');
+            }
+
+            const data = await res.json().catch(() => ({}));
+
+            if (!res.ok) {
+                throw new Error(data.error || `请求失败 (${res.status})`);
+            }
+
+            return data;
+        }
+
+        function logoutLocal() {
+            if (currentAbortController) {
+                currentAbortController.abort();
+                currentAbortController = null;
+            }
+
+            token = '';
+            currentUser = null;
+            localStorage.removeItem(TOKEN_KEY);
+            localStorage.removeItem(USER_KEY);
+
+            sessions = [];
+            currentSessionId = null;
+            docs = [];
+            editingState = null;
+
+            isSending = false;
+            sendBtn.disabled = false;
+            stopBtn.classList.remove('show');
+
+            isMultiMode = false;
+            selectedIds = new Set();
+            multiBar.classList.remove('show');
+            hideContextMenu();
+
+            chatBox.innerHTML = '';
+            historyList.innerHTML = '';
+            docsListEl.innerHTML = '';
+            docsCountEl.textContent = '0';
+            sessionTitleEl.textContent = 'AI 知识库助手';
+
+            // 关键：退出登录时移除 has-token，否则登录框会被 CSS 永远隐藏
+            document.documentElement.classList.remove('has-token');
+
+            authView.classList.remove('hidden');
+            userChip.textContent = '';
+        }
+
+        /* ============ 登录 / 注册 ============ */
+        authTabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                authMode = tab.dataset.authMode;
+                authTabs.forEach(t => t.classList.toggle('active', t === tab));
+                authSubmitBtn.textContent = authMode === 'login' ? '登录' : '注册并登录';
+            });
+        });
+
+        authForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const username = authUsername.value.trim();
+            const password = authPassword.value;
+
+            authSubmitBtn.disabled = true;
+
+            try {
+                const action = authMode === 'login' ? 'login' : 'register';
+                const res = await phpApi(action, {
+                    method: 'POST',
+                    body: JSON.stringify({ username, password })
+                });
+
+                if (action === 'register') {
+                    const loginRes = await phpApi('login', {
+                        method: 'POST',
+                        body: JSON.stringify({ username, password })
+                    });
+                    saveAuth(loginRes.token, loginRes.user);
+                } else {
+                    saveAuth(res.token, res.user);
+                }
+
+                await enterMain();
+            } catch (err) {
+                alert(err.message);
+            } finally {
+                authSubmitBtn.disabled = false;
+            }
+        });
+
+        function saveAuth(newToken, user) {
+            token = newToken;
+            currentUser = user;
+            localStorage.setItem(TOKEN_KEY, token);
+            localStorage.setItem(USER_KEY, JSON.stringify(user));
+            document.documentElement.classList.add('has-token');
+        }
+
+        logoutBtn.addEventListener('click', () => {
+            if (!confirm('确定退出登录吗？')) return;
+            logoutLocal();
+        });
+
+        /* ============ 进入主界面 ============ */
+        async function enterMain() {
+            document.documentElement.classList.add('has-token');
+            authView.classList.add('hidden');
+            userChip.textContent = '@' + (currentUser?.username || '');
+
+            try {
+                await Promise.all([loadDocs(), loadSessions()]);
+
+                if (sessions.length === 0) {
+                    await createNewSession();
+                } else {
+                    if (!sessions.some(s => s.id === currentSessionId)) {
+                        currentSessionId = sessions[0].id;
+                    }
+                    renderSidebar();
+                    renderCurrentSession();
+                }
+            } catch (err) {
+                console.error(err);
+                alert('初始化失败：' + err.message);
+            }
+        }
+
+        /* ============ 会话 ============ */
+        async function loadSessions() {
+            const data = await phpApi('sessions', { method: 'GET' });
+            sessions = data.sessions || [];
+
+            if (sessions.length && !sessions.some(s => s.id === currentSessionId)) {
+                currentSessionId = sessions[0].id;
+            }
+        }
+
+        function getCurrentSession() {
+            return sessions.find(s => s.id === currentSessionId);
+        }
+
+        function renderSidebar() {
+            const pinnedSessions = sessions
+                .filter(s => s.pinned)
+                .sort((a, b) => b.updatedAt - a.updatedAt);
+
+            const normalSessions = sessions
+                .filter(s => !s.pinned)
+                .sort((a, b) => b.updatedAt - a.updatedAt);
+
+            let html = '';
+
+            if (pinnedSessions.length > 0) {
+                html += `<div class="group-title">置顶</div>`;
+                html += pinnedSessions.map(renderSessionItem).join('');
+            }
+
+            html += `<div class="group-title" style="margin-top:${pinnedSessions.length ? '10px' : '2px'}">今天</div>`;
+            html += normalSessions.length
+                ? normalSessions.map(renderSessionItem).join('')
+                : `<div style="padding:10px 12px;color:#666;font-size:12.5px;">暂无会话</div>`;
+
+            historyList.innerHTML = html;
+        }
+
+        function renderSessionItem(s) {
+            const isActive = s.id === currentSessionId;
+            const isRenaming = s.id === renamingId;
+            const checked = selectedIds.has(s.id);
+
+            return `
+            <div class="chat-history-item ${isActive ? 'active' : ''}" data-id="${s.id}">
+                ${isMultiMode ? `<input type="checkbox" class="chat-checkbox" data-check-id="${s.id}" ${checked ? 'checked' : ''}>` : ''}
+                ${
+                    isRenaming
+                        ? `<input class="rename-input" data-rename-id="${s.id}" value="${escapeHtml(s.title)}">`
+                        : `<span class="chat-history-title">${escapeHtml(s.title)}</span>`
+                }
+                ${isMultiMode ? '' : `<button class="more-btn" data-more-id="${s.id}">⋯</button>`}
+            </div>`;
+        }
+
+        function renderCurrentSession() {
+            const session = getCurrentSession();
+            if (!session) return;
+
+            editingState = null;
+            sessionTitleEl.textContent = session.title;
+            chatBox.innerHTML = '';
+
+            session.messages.forEach((msg, index) => {
+                renderMessageToDOM(msg.role, msg.content, index);
+            });
+
+            scrollToBottom();
+        }
+
+        function renderMessageToDOM(role, content, index) {
+            const isAi = role !== 'user';
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${isAi ? 'ai' : 'user'}`;
+            if (Number.isInteger(index)) {
+                msgDiv.dataset.index = String(index);
+            }
+
+            const avatar = document.createElement('div');
+            avatar.className = 'avatar';
+            avatar.textContent = isAi ? 'AI' : 'U';
+
+            const body = document.createElement('div');
+            body.className = 'message-body';
+
+            const bubble = document.createElement('div');
+            bubble.className = 'bubble';
+
+            if (isAi) {
+                if (content) {
+                    bubble.innerHTML = renderMarkdown(content);
+                    highlightCode(bubble);
+                    bubble.dataset.raw = content;
+                } else {
+                    bubble.dataset.raw = '';
+                }
+            } else {
+                bubble.textContent = content;
+            }
+
+            const actions = document.createElement('div');
+            actions.className = 'message-actions';
+            actions.innerHTML = `
+                <button type="button" class="msg-action-btn" data-msg-action="copy">复制</button>
+                ${isAi ? '' : '<button type="button" class="msg-action-btn" data-msg-action="edit">修改</button>'}
+            `;
+
+            body.appendChild(bubble);
+            body.appendChild(actions);
+            msgDiv.appendChild(avatar);
+            msgDiv.appendChild(body);
+
+            chatBox.appendChild(msgDiv);
+            return msgDiv;
+        }
+
+        /* ============ 消息操作：复制 / 修改 ============ */
+        function showCopyFeedback(button, label) {
+            if (!button) return;
+            button.textContent = label;
+            clearTimeout(button._copyFeedbackTimer);
+            button._copyFeedbackTimer = setTimeout(() => {
+                if (document.contains(button)) button.textContent = '复制';
+            }, 1500);
+        }
+
+        async function handleCopyMessage(messageEl, button) {
+            const bubble = messageEl.querySelector('.bubble');
+            if (!bubble) return;
+
+            let text;
+            if (messageEl.classList.contains('ai')) {
+                const raw = bubble.dataset.raw;
+                text = (typeof raw === 'string' && raw.length > 0)
+                    ? raw
+                    : (bubble.innerText || '');
+            } else {
+                text = bubble.innerText || '';
+            }
+
+            if (!text) {
+                alert('没有可复制的内容');
+                return;
+            }
+
+            const ok = await copyTextToClipboard(text);
+            if (ok) {
+                showCopyFeedback(button, '已复制 ✓');
+            } else {
+                showCopyFeedback(button, '复制失败');
+                console.warn('复制失败，请检查浏览器剪贴板权限');
+            }
+        }
+
+        function startEditMessage(messageEl, index) {
+            if (isSending) {
+                alert('当前正在生成回复，请稍候再修改');
+                return;
+            }
+            if (editingState) {
+                alert('请先完成或取消当前消息的修改');
+                return;
+            }
+
+            const session = getCurrentSession();
+            const msg = session && session.messages[index];
+            if (!session || !msg || msg.role !== 'user') return;
+
+            const bubble = messageEl.querySelector('.bubble');
+            if (!bubble) return;
+
+            const originalContent = msg.content || '';
+
+            messageEl.classList.add('editing');
+            bubble.classList.add('edit-bubble');
+            bubble.innerHTML = '';
+
+            const textarea = document.createElement('textarea');
+            textarea.className = 'edit-textarea';
+            textarea.value = originalContent;
+            textarea.rows = 3;
+            textarea.setAttribute('aria-label', '编辑消息内容');
+
+            const editActions = document.createElement('div');
+            editActions.className = 'edit-actions';
+
+            const cancelBtn = document.createElement('button');
+            cancelBtn.type = 'button';
+            cancelBtn.className = 'msg-action-btn';
+            cancelBtn.dataset.editAction = 'cancel';
+            cancelBtn.textContent = '取消';
+
+            const saveBtn = document.createElement('button');
+            saveBtn.type = 'button';
+            saveBtn.className = 'msg-action-btn primary';
+            saveBtn.dataset.editAction = 'save';
+            saveBtn.textContent = '保存并重新生成';
+
+            editActions.appendChild(cancelBtn);
+            editActions.appendChild(saveBtn);
+            bubble.appendChild(textarea);
+            bubble.appendChild(editActions);
+
+            editingState = {
+                sessionId: session.id,
+                index,
+                originalContent,
+                messageEl,
+                bubble,
+                textarea,
+                cancelBtn,
+                saveBtn,
+                saving: false
+            };
+
+            textarea.focus();
+            textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+        }
+
+        function cancelEditMessage() {
+            if (!editingState || editingState.saving) return;
+
+            const state = editingState;
+            editingState = null;
+
+            if (!state.messageEl || !state.messageEl.isConnected) return;
+
+            state.messageEl.classList.remove('editing');
+            state.bubble.classList.remove('edit-bubble');
+            state.bubble.innerHTML = '';
+            state.bubble.textContent = state.originalContent;
+        }
+
+        async function saveEditedMessage() {
+            if (!editingState || editingState.saving) return;
+            const state = editingState;
+
+            if (isSending) {
+                alert('当前正在生成回复，请稍候');
+                return;
+            }
+            if (!state.messageEl || !state.messageEl.isConnected) {
+                editingState = null;
+                return;
+            }
+
+            const session = sessions.find(s => s.id === state.sessionId);
+            if (!session || session.id !== currentSessionId) {
+                cancelEditMessage();
+                return;
+            }
+
+            const newText = state.textarea.value.trim();
+            if (!newText) {
+                alert('消息内容不能为空');
+                state.textarea.focus();
+                return;
+            }
+
+            const keepCount = state.index + 1;
+
+            state.saving = true;
+            state.textarea.disabled = true;
+            state.cancelBtn.disabled = true;
+            state.saveBtn.disabled = true;
+            state.saveBtn.textContent = '保存中…';
+
+            // 等待 PHP 更新期间也保持发送锁，避免并发追加消息
+            isSending = true;
+            sendBtn.disabled = true;
+
+            try {
+                await phpApi('message_truncate', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        session_id: session.id,
+                        keep_count: keepCount,
+                        content: newText
+                    })
+                });
+            } catch (err) {
+                if (state.messageEl.isConnected) {
+                    state.saving = false;
+                    state.textarea.disabled = false;
+                    state.cancelBtn.disabled = false;
+                    state.saveBtn.disabled = false;
+                    state.saveBtn.textContent = '保存并重新生成';
+                    state.textarea.focus();
+                }
+
+                isSending = false;
+                sendBtn.disabled = false;
+                stopBtn.classList.remove('show');
+
+                if (token) {
+                    alert('保存失败：' + (err.message || '未知错误'));
+                }
+                return;
+            }
+
+            // 后端成功后再同步本地会话，避免失败造成前后端不一致
+            session.messages.splice(keepCount);
+            session.messages[state.index].content = newText;
+            session.updatedAt = Math.floor(Date.now() / 1000);
+
+            editingState = null;
+            renderSidebar();
+            renderCurrentSession();
+
+            const history = buildHistory(session.messages.slice(0, state.index));
+            await startAssistantReply(session, newText, history, Promise.resolve());
+        }
+
+        chatBox.addEventListener('click', async (e) => {
+            if (!(e.target instanceof Element)) return;
+
+            const msgActionBtn = e.target.closest('[data-msg-action]');
+            if (msgActionBtn) {
+                const messageEl = msgActionBtn.closest('.message');
+                if (!messageEl) return;
+
+                const action = msgActionBtn.dataset.msgAction;
+                if (action === 'copy') {
+                    await handleCopyMessage(messageEl, msgActionBtn);
+                } else if (action === 'edit') {
+                    const index = Number(messageEl.dataset.index);
+                    if (Number.isInteger(index)) {
+                        startEditMessage(messageEl, index);
+                    }
+                }
+                return;
+            }
+
+            const editActionBtn = e.target.closest('[data-edit-action]');
+            if (!editActionBtn) return;
+
+            if (editActionBtn.dataset.editAction === 'cancel') {
+                cancelEditMessage();
+            } else if (editActionBtn.dataset.editAction === 'save') {
+                await saveEditedMessage();
+            }
+        });
+
+        /* ============ 新建会话 ============ */
+        async function createNewSession() {
+            const existing = getCurrentSession();
+
+            if (existing && !existing.messages.some(m => m.role === 'user')) {
+                renamingId = null;
+                renderSidebar();
+                renderCurrentSession();
+                userInput.focus();
+                return;
+            }
+
+            const data = await phpApi('session_create', {
+                method: 'POST',
+                body: JSON.stringify({ title: '新会话' })
+            });
+
+            const s = data.session;
+            sessions.unshift(s);
+            currentSessionId = s.id;
+
+            renderSidebar();
+            renderCurrentSession();
+            userInput.focus();
+
+            sendBtn.disabled = false;
+            stopBtn.classList.remove('show');
+        }
+
+        newChatBtn.addEventListener('click', async () => {
+            if (isSending) {
+                alert('当前正在生成回复，请稍候再新建会话');
+                return;
+            }
+
+            if (currentAbortController) {
+                currentAbortController.abort();
+                currentAbortController = null;
+            }
+
+            renamingId = null;
+            hideContextMenu();
+
+            try {
+                await createNewSession();
+            } catch (err) {
+                alert(err.message);
+            }
+        });
+
+        historyList.addEventListener('click', async (e) => {
+            const checkbox = e.target.closest('[data-check-id]');
+            if (checkbox) {
+                const id = checkbox.dataset.checkId;
+                if (checkbox.checked) selectedIds.add(id);
+                else selectedIds.delete(id);
+                updateMultiBar();
+                return;
+            }
+
+            const moreBtn = e.target.closest('[data-more-id]');
+            if (moreBtn) {
+                e.stopPropagation();
+                openContextMenu(moreBtn.dataset.moreId, moreBtn);
+                return;
+            }
+
+            if (e.target.closest('.rename-input')) return;
+
+            const item = e.target.closest('.chat-history-item');
+            if (!item) return;
+
+            const id = item.dataset.id;
+
+            if (isMultiMode) {
+                if (selectedIds.has(id)) selectedIds.delete(id);
+                else selectedIds.add(id);
+                renderSidebar();
+                updateMultiBar();
+                return;
+            }
+
+            if (id === currentSessionId) return;
+
+            if (isSending) {
+                alert('当前正在生成回复，请稍候再切换会话');
+                return;
+            }
+
+            if (currentAbortController) {
+                currentAbortController.abort();
+                currentAbortController = null;
+            }
+
+            renamingId = null;
+            hideContextMenu();
+            currentSessionId = id;
+            renderSidebar();
+            renderCurrentSession();
+
+            sendBtn.disabled = false;
+            stopBtn.classList.remove('show');
+        });
+
+        /* ============ 更多菜单 ============ */
+        function openContextMenu(sessionId, anchorEl) {
+            menuTargetId = sessionId;
+            const target = sessions.find(s => s.id === sessionId);
+            if (!target) return;
+
+            pinMenuText.textContent = target.pinned ? '📌 取消置顶' : '📌 置顶';
+
+            const rect = anchorEl.getBoundingClientRect();
+            contextMenu.classList.add('show');
+
+            const menuWidth = 168;
+            const menuHeight = contextMenu.offsetHeight || 210;
+
+            let left = rect.right + 8;
+            if (left + menuWidth > window.innerWidth - 10) {
+                left = rect.left - menuWidth - 8;
+            }
+
+            let top = rect.top;
+            if (top + menuHeight > window.innerHeight - 10) {
+                top = window.innerHeight - menuHeight - 10;
+            }
+
+            contextMenu.style.left = Math.max(8, left) + 'px';
+            contextMenu.style.top = Math.max(8, top) + 'px';
+        }
+
+        function hideContextMenu() {
+            contextMenu.classList.remove('show');
+            menuTargetId = null;
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('#context-menu') && !e.target.closest('[data-more-id]')) {
+                hideContextMenu();
+            }
+        });
+
+        contextMenu.addEventListener('click', async (e) => {
+            const item = e.target.closest('.menu-item');
+            if (!item || !menuTargetId) return;
+
+            const action = item.dataset.action;
+            const targetId = menuTargetId;
+            hideContextMenu();
+
+            if (action === 'rename') startRename(targetId);
+            if (action === 'pin') await togglePin(targetId);
+            if (action === 'share') shareSession(targetId);
+            if (action === 'multi') enterMultiMode(targetId);
+            if (action === 'delete') await deleteSessions([targetId]);
+        });
+
+        function startRename(id) {
+            renamingId = id;
+            renderSidebar();
+
+            const input = historyList.querySelector(`[data-rename-id="${id}"]`);
+            if (!input) return;
+
+            input.focus();
+            input.select();
+
+            const finish = async (save) => {
+                const val = input.value.trim();
+                renamingId = null;
+
+                if (save && val) {
+                    const target = sessions.find(s => s.id === id);
+                    if (target && target.title !== val) {
+                        try {
+                            await phpApi('session_update', {
+                                method: 'POST',
+                                body: JSON.stringify({ id, title: val })
+                            });
+
+                            target.title = val;
+
+                            if (id === currentSessionId) {
+                                sessionTitleEl.textContent = val;
+                            }
+                        } catch (err) {
+                            alert(err.message);
+                        }
+                    }
+                }
+
+                renderSidebar();
+            };
+
+            input.addEventListener('blur', () => finish(true));
+            input.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Enter') {
+                    ev.preventDefault();
+                    input.blur();
+                }
+                if (ev.key === 'Escape') {
+                    ev.preventDefault();
+                    input.value = sessions.find(s => s.id === id)?.title || '';
+                    input.blur();
+                }
+            });
+        }
+
+        async function togglePin(id) {
+            const target = sessions.find(s => s.id === id);
+            if (!target) return;
+
+            const next = !target.pinned;
+
+            try {
+                await phpApi('session_update', {
+                    method: 'POST',
+                    body: JSON.stringify({ id, pinned: next })
+                });
+
+                target.pinned = next;
+                target.updatedAt = Math.floor(Date.now() / 1000);
+                renderSidebar();
+            } catch (err) {
+                alert(err.message);
+            }
+        }
+
+        function shareSession(id) {
+            const target = sessions.find(s => s.id === id);
+            if (!target) return;
+
+            const text = target.messages
+                .filter(m => m.content && m.content.trim())
+                .map(m => `${m.role === 'user' ? '用户' : 'AI'}：${m.content}`)
+                .join('\n\n');
+
+            if (!text) {
+                alert('该会话暂无可分享内容');
+                return;
+            }
+
+            if (navigator.clipboard?.writeText) {
+                navigator.clipboard.writeText(`【${target.title}】\n\n${text}`)
+                    .then(() => alert('会话内容已复制到剪贴板'))
+                    .catch(() => prompt('请手动复制：', text));
+            } else {
+                prompt('请手动复制：', text);
+            }
+        }
+
+        function enterMultiMode(preSelectId) {
+            isMultiMode = true;
+            selectedIds = new Set();
+
+            if (preSelectId) selectedIds.add(preSelectId);
+
+            multiBar.classList.add('show');
+            updateMultiBar();
+            renderSidebar();
+        }
+
+        function exitMultiMode() {
+            isMultiMode = false;
+            selectedIds = new Set();
+            multiBar.classList.remove('show');
+            renderSidebar();
+        }
+
+        function updateMultiBar() {
+            multiCount.textContent = `已选 ${selectedIds.size} 项`;
+            multiDelBtn.disabled = selectedIds.size === 0;
+            multiDelBtn.style.opacity = selectedIds.size === 0 ? 0.5 : 1;
+        }
+
+        multiCancelBtn.addEventListener('click', exitMultiMode);
+
+        multiDelBtn.addEventListener('click', async () => {
+            if (selectedIds.size === 0) return;
+            if (!confirm(`确定删除选中的 ${selectedIds.size} 个会话吗？`)) return;
+
+            await deleteSessions(Array.from(selectedIds));
+            exitMultiMode();
+        });
+
+        async function deleteSessions(ids) {
+            if (isSending) {
+                alert('当前正在生成回复，请稍候再删除会话');
+                return;
+            }
+
+            const hasUserMsg = ids.some(id => {
+                const s = sessions.find(x => x.id === id);
+                return s && s.messages.some(m => m.role === 'user');
+            });
+
+            if (hasUserMsg && ids.length === 1 && !confirm('确定删除该会话吗？')) {
+                return;
+            }
+
+            try {
+                await phpApi('session_delete', {
+                    method: 'POST',
+                    body: JSON.stringify({ ids })
+                });
+
+                ids.forEach(id => {
+                    fetch(`${PY_BASE}/api/delete_session`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ session_id: id })
+                    }).catch(() => {});
+                });
+
+                sessions = sessions.filter(s => !ids.includes(s.id));
+
+                if (sessions.length === 0) {
+                    await createNewSession();
+                } else if (!sessions.some(s => s.id === currentSessionId)) {
+                    currentSessionId = sessions[0].id;
+                    renderCurrentSession();
+                }
+
+                renderSidebar();
+            } catch (err) {
+                alert(err.message);
+            }
+        }
+
+        /* ============ 文档列表 ============ */
+        async function loadDocs() {
+            const data = await phpApi('docs', { method: 'GET' });
+            docs = data.docs || [];
+            renderDocs();
+        }
+
+        function renderDocs() {
+            docsCountEl.textContent = docs.length;
+
+            if (docs.length === 0) {
+                docsListEl.innerHTML = `<div style="padding:6px 4px;color:#666;font-size:12px;">暂无文档，点击上方按钮上传</div>`;
+                return;
+            }
+
+            docsListEl.innerHTML = docs.map(d => `
+                <div class="doc-item" data-doc-filename="${escapeHtml(d.filename)}" title="${escapeHtml(d.original_name)}">
+                    <span>📄</span>
+                    <span class="doc-name">${escapeHtml(d.original_name)}</span>
+                    <span class="doc-meta">${formatSize(d.size)}</span>
+                    <button class="doc-del" data-delete-doc="${d.id}" title="删除文档">🗑</button>
+                </div>
+            `).join('');
+        }
+
+        docsListEl.addEventListener('click', async (e) => {
+            const delBtn = e.target.closest('[data-delete-doc]');
+            if (delBtn) {
+                e.stopPropagation();
+                await deleteDoc(Number(delBtn.dataset.deleteDoc));
+                return;
+            }
+
+            const item = e.target.closest('[data-doc-filename]');
+            if (!item) return;
+
+            await bindDocToSession(item.dataset.docFilename);
+        });
+
+        uploadBtn.addEventListener('click', () => fileInput.click());
+
+        fileInput.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const formData = new FormData();
+            formData.append('document', file);
+
+            uploadBtn.innerText = '⏳ 正在上传...';
+            uploadBtn.disabled = true;
+
+            try {
+                const res = await phpApi('upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                docs.unshift(res.doc);
+                renderDocs();
+
+                uploadBtn.innerText = '🧠 正在解析...';
+                await bindDocToSession(res.doc.filename);
+            } catch (err) {
+                alert('上传失败：' + err.message);
+            } finally {
+                uploadBtn.innerText = '📄 上传知识文档';
+                uploadBtn.disabled = false;
+                fileInput.value = '';
+            }
+        });
+
+        async function bindDocToSession(filename) {
+            if (!currentSessionId) {
+                alert('请先新建会话');
+                return;
+            }
+
+            try {
+                const pyRes = await fetch(`${PY_BASE}/api/load_doc`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        filename,
+                        session_id: currentSessionId
+                    })
+                });
+
+                const pyData = await pyRes.json().catch(() => ({}));
+
+                if (!pyRes.ok || pyData.status !== 'success') {
+                    alert('解析失败：' + (pyData.message || '未知错误'));
+                    return;
+                }
+
+                alert(`文档已绑定到当前会话，共读取 ${pyData.length} 个字符。现在可以直接提问了。`);
+            } catch (err) {
+                alert('绑定文档失败：' + err.message + '，请确认 Python 5000 端口已启动');
+            }
+        }
+
+        async function deleteDoc(id) {
+            if (!confirm('确定删除这个知识文档吗？')) return;
+
+            const target = docs.find(d => d.id === id);
+            if (!target) return;
+
+            try {
+                await phpApi('delete_doc', {
+                    method: 'POST',
+                    body: JSON.stringify({ id })
+                });
+
+                // 按文件名通知 Python 清理所有绑定过该文档的会话缓存
+                fetch(`${PY_BASE}/api/clear_doc`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ filename: target.filename })
+                }).catch(() => {});
+
+                docs = docs.filter(d => d.id !== id);
+                renderDocs();
+            } catch (err) {
+                alert(err.message);
+            }
+        }
+
+        /* ============ SSE 解析 ============ */
+        function dispatchSSEBlock(block, onEvent) {
+            if (!block) return;
+
+            let eventName = '';
+            const dataLines = [];
+
+            for (const rawLine of block.split('\n')) {
+                const line = rawLine.endsWith('\r') ? rawLine.slice(0, -1) : rawLine;
+                if (!line || line.startsWith(':')) continue; // 注释 / 心跳
+
+                const colon = line.indexOf(':');
+                const field = colon === -1 ? line : line.slice(0, colon);
+                let value = colon === -1 ? '' : line.slice(colon + 1);
+                if (value.startsWith(' ')) value = value.slice(1);
+
+                if (field === 'event') eventName = value;
+                else if (field === 'data') dataLines.push(value);
+            }
+
+            if (!dataLines.length) return;
+
+            try {
+                onEvent(JSON.parse(dataLines.join('\n')), eventName);
+            } catch (e) {
+                console.warn('SSE 数据解析失败：', dataLines.join('\n'), e);
+            }
+        }
+
+        async function readSSEStream(response, onEvent) {
+            if (!response.body) {
+                throw new Error('当前浏览器不支持读取流式响应');
+            }
+
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder('utf-8');
+            let buffer = '';
+
+            const normalize = () => {
+                buffer = buffer.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+            };
+
+            const flushBlocks = (flushAll) => {
+                normalize();
+
+                let sep;
+                while ((sep = buffer.indexOf('\n\n')) !== -1) {
+                    const block = buffer.slice(0, sep);
+                    buffer = buffer.slice(sep + 2);
+                    dispatchSSEBlock(block, onEvent);
+                }
+
+                if (flushAll && buffer.trim()) {
+                    dispatchSSEBlock(buffer, onEvent);
+                    buffer = '';
+                }
+            };
+
+            try {
+                while (true) {
+                    const { value, done } = await reader.read();
+
+                    if (done) {
+                        buffer += decoder.decode();
+                        flushBlocks(true);
+                        break;
+                    }
+
+                    buffer += decoder.decode(value, { stream: true });
+                    flushBlocks(false);
+                }
+            } finally {
+                try {
+                    reader.releaseLock();
+                } catch (e) {}
+            }
+        }
+
+        /* ============ 发送消息 ============ */
+        async function sendMessage() {
+            if (isSending) return;
+            if (editingState) {
+                alert('请先完成或取消当前消息的修改');
+                return;
+            }
+
+            const text = userInput.value.trim();
+            if (!text) return;
+
+            const session = getCurrentSession();
+            if (!session) return;
+
+            // 历史必须在加入本轮消息之前取
+            const history = buildHistory(session.messages);
+
+            userInput.value = '';
+
+            const userMsg = { role: 'user', content: text };
+            const userIndex = session.messages.length;
+            session.messages.push(userMsg);
+            session.updatedAt = Math.floor(Date.now() / 1000);
+
+            renderMessageToDOM('user', text, userIndex);
+            scrollToBottom();
+
+            let titleSavePromise = Promise.resolve();
+            if (session.title === '新会话') {
+                const newTitle = text.slice(0, 16) + (text.length > 16 ? '…' : '');
+                session.title = newTitle;
+                sessionTitleEl.textContent = newTitle;
+
+                titleSavePromise = phpApi('session_update', {
+                    method: 'POST',
+                    body: JSON.stringify({ id: session.id, title: newTitle })
+                }).catch(err => console.warn('保存会话标题失败：', err));
+            }
+
+            // 用户消息落库（与 AI 请求并行，不阻塞首字返回）；保存 AI 消息前会等待它完成
+            const userSavePromise = titleSavePromise.then(() => phpApi('message_add', {
+                method: 'POST',
+                body: JSON.stringify({
+                    session_id: session.id,
+                    role: 'user',
+                    content: text
+                })
+            })).then(res => {
+                if (res && res.message && res.message.id != null) userMsg.id = res.message.id;
+                return res;
+            }).catch(err => console.warn('保存用户消息失败：', err));
+
+            renderSidebar();
+
+            await startAssistantReply(session, text, history, userSavePromise);
+        }
+
+        async function startAssistantReply(session, text, history, userSavePromise) {
+            isSending = true;
+            sendBtn.disabled = true;
+            stopBtn.classList.add('show');
+
+            // AI 气泡在 fetch 之前就创建，避免等待期间看不到任何反馈
+            const aiMsg = { role: 'ai', content: '' };
+            session.messages.push(aiMsg);
+
+            const aiIndex = session.messages.length - 1;
+            const aiMsgElement = renderMessageToDOM('ai', '', aiIndex);
+            const aiBubble = aiMsgElement.querySelector('.bubble');
+            aiBubble.dataset.raw = '';
+
+            let raw = '';
+            let gotDone = false;
+            let streamError = '';
+            let saved = false;
+
+            const renderRaw = () => {
+                aiBubble.dataset.raw = raw;
+                aiBubble.innerHTML = renderMarkdown(raw);
+                highlightCode(aiBubble);
+                scrollToBottom();
+            };
+
+            const appendErrorNote = (message) => {
+                if (!raw) {
+                    aiBubble.textContent = '请求失败：' + message;
+                    return;
+                }
+
+                renderRaw();
+
+                const note = document.createElement('div');
+                note.className = 'error-note';
+                note.textContent = '生成中断：' + message;
+                aiBubble.appendChild(note);
+                scrollToBottom();
+            };
+
+            const finalizeAiMessage = async () => {
+                if (saved) return;
+                saved = true;
+
+                aiBubble.dataset.raw = raw;
+
+                // 有正文就保存正文；没有正文时保存错误 / 停止提示
+                const errorNote = aiBubble.querySelector('.error-note');
+                aiMsg.content = raw || (errorNote ? '' : aiBubble.textContent.trim());
+
+                session.updatedAt = Math.floor(Date.now() / 1000);
+                renderSidebar();
+
+                await userSavePromise;
+
+                if (!token || !aiMsg.content) return;
+
+                try {
+                    const saveRes = await phpApi('message_add', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            session_id: session.id,
+                            role: 'ai',
+                            content: aiMsg.content
+                        })
+                    });
+
+                    if (saveRes && saveRes.message && saveRes.message.id != null) {
+                        aiMsg.id = saveRes.message.id;
+                    }
+                } catch (err) {
+                    console.warn('保存 AI 消息失败：', err);
+                }
+            };
+
+            currentAbortController = new AbortController();
+
+            try {
+                const response = await fetch(`${PY_BASE}/api/chat`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        message: text,
+                        session_id: session.id,
+                        history
+                    }),
+                    cache: 'no-store',
+                    signal: currentAbortController.signal
+                });
+
+                if (!response.ok) {
+                    const errText = await response.text().catch(() => '');
+                    throw new Error(`Python 接口异常 (${response.status}) ${errText}`);
+                }
+
+                await readSSEStream(response, (payload) => {
+                    if (payload.error) {
+                        streamError = String(payload.error);
+                        return;
+                    }
+
+                    if (payload.text) {
+                        raw += payload.text;
+                        renderRaw();
+                    }
+
+                    if (payload.done) {
+                        gotDone = true;
+                    }
+                });
+
+                if (streamError) {
+                    appendErrorNote(streamError);
+                } else if (!gotDone && !raw) {
+                    appendErrorNote('连接已结束，但没有收到任何回复，请查看 Python 终端日志。');
+                }
+
+                await finalizeAiMessage();
+            } catch (error) {
+                if (error.name === 'AbortError') {
+                    if (raw) {
+                        renderRaw();
+
+                        const note = document.createElement('div');
+                        note.className = 'error-note';
+                        note.textContent = '（已停止生成）';
+                        aiBubble.appendChild(note);
+                    } else {
+                        aiBubble.textContent = '（已停止生成）';
+                    }
+                } else {
+                    console.error(error);
+
+                    const hint = '请确认 Python 后端 http://127.0.0.1:5000 已启动，并确认页面没有被 Live Server 自动刷新。';
+                    if (raw) {
+                        appendErrorNote(`${error.message || '连接失败'}。${hint}`);
+                    } else {
+                        aiBubble.textContent = `请求失败：${error.message || '未知错误'}。${hint}`;
+                    }
+                }
+
+                try {
+                    await finalizeAiMessage();
+                } catch (err) {
+                    console.warn('保存 AI 消息失败：', err);
+                }
+            } finally {
+                isSending = false;
+                sendBtn.disabled = false;
+                stopBtn.classList.remove('show');
+                currentAbortController = null;
+                userInput.focus();
+            }
+        }
+
+        stopBtn.addEventListener('click', () => {
+            if (currentAbortController) {
+                currentAbortController.abort();
+                currentAbortController = null;
+            }
+        });
+
+        sendBtn.addEventListener('click', sendMessage);
+
+        userInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        /* ============ PHP 状态检测 ============ */
+        async function checkPHPStatus() {
+            try {
+                const res = await fetch(`${PHP_BASE}/index.php`);
+                if (!res.ok) throw new Error();
+                await res.json();
+                document.getElementById('php-status').innerText = 'PHP 已连接 ✅';
+            } catch {
+                document.getElementById('php-status').innerText = 'PHP 未连接 ❌';
+            }
+        }
+
+        /* ============ 启动 ============ */
+window.addEventListener('load', async () => {
+    checkPHPStatus();
+
+    if (!token || !currentUser) {
+        document.documentElement.classList.remove('has-token');
+        authView.classList.remove('hidden');
+        return;
+    }
+
+    try {
+        const me = await phpApi('me', { method: 'GET' });
+        currentUser = me;
+        localStorage.setItem(USER_KEY, JSON.stringify(me));
+        await enterMain();
+        return;
+    } catch {
+        logoutLocal();
+        authView.classList.remove('hidden');
+    }
+});
+    </script>
+</body>
+</html>

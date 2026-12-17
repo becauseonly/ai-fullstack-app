@@ -1,0 +1,28 @@
+# Local secrets (never commit)
+backend-python/.env
+.env
+
+# Python caches and virtual environments
+backend-python/__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+backend-python/venv/
+backend-python/.venv/
+venv/
+.venv/
+
+# Runtime data (auto-created by PHP / uploads)
+backend-php/storage/
+backend-php/uploads/
+
+# Temporary test artifacts and logs
+_ssetest/
+*.log
+.DS_Store
+Thumbs.db
+
+# VS Code: keep shared Live Server config, ignore other local files
+.vscode/*
+!.vscode/settings.json
